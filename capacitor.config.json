@@ -1,0 +1,9 @@
+{
+  "appId": "com.bakeryblast.game",
+  "appName": "Bakery Blast",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#fff1e6"
+  }
+}
