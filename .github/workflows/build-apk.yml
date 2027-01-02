@@ -39,12 +39,59 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Generate custom Bakery Blast app icons
+      - name: Replace all Android launcher icons with icon.png
         run: |
           if [ -f "icon.png" ]; then
-            mkdir -p assets
-            cp icon.png assets/icon-only.png
-            npx --yes @capacitor/assets generate --android --iconBackgroundColor '#fff1e6' --iconBackgroundColorDark '#fff1e6'
+            python3 -m pip install --quiet pillow || true
+            python3 - << 'EOF'
+          import os, glob
+          from PIL import Image
+
+          src = Image.open("icon.png").convert("RGBA")
+          res_dir = "android/app/src/main/res"
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          fg_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+
+          for folder, sz in sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              icon = src.resize((sz, sz), Image.LANCZOS)
+              icon.save(os.path.join(d, "ic_launcher.png"), "PNG")
+              icon.save(os.path.join(d, "ic_launcher_round.png"), "PNG")
+
+          for folder, sz in fg_sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              canvas = Image.new("RGBA", (sz, sz), (255, 241, 230, 255))
+              inner = int(sz * 0.78)
+              fg = src.resize((inner, inner), Image.LANCZOS)
+              off = (sz - inner) // 2
+              canvas.paste(fg, (off, off), fg)
+              canvas.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG")
+
+          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
+          os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
+          with open(bg_xml, "w") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#fff1e6</color>\n</resources>\n')
+
+          for p in glob.glob(os.path.join(res_dir, "drawable*", "ic_launcher_foreground.xml")):
+              os.remove(p)
+
+          print("Replaced all Bakery Blast launcher icons!")
+          EOF
           fi
 
       - name: Inject real AdMob App ID into AndroidManifest.xml
