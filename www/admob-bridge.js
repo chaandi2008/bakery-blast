@@ -5,7 +5,7 @@
     appId: 'ca-app-pub-4548467356930835~6036046720',
     rewardedId: 'ca-app-pub-4548467356930835/5614685373',
     interstitialId: 'ca-app-pub-4548467356930835/6251669145',
-    isTesting: true
+    isTesting: false 
   };
 
   function getPlugin() {
